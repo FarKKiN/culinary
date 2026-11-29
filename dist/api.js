@@ -1,11 +1,38 @@
-import { parseRecipes } from "./parse.js";
+import { parseRecipe, parseRecipes } from "./parse.js";
 const API_URL = "http://localhost:3001/recipes";
-export async function fetchRecipes() {
-    const response = await fetch(API_URL);
+async function request(url, init) {
+    const response = await fetch(url, init);
     if (!response.ok) {
         throw new Error(`Сервер вернул ошибку: ${response.status}`);
     }
     const data = await response.json();
-    return parseRecipes(data);
+    return data;
+}
+export async function fetchRecipes(query = "", signal) {
+    const text = query.trim();
+    const url = text
+        ? `${API_URL}?title_like=${encodeURIComponent(text)}`
+        : API_URL;
+    const init = signal ? { signal } : undefined;
+    return parseRecipes(await request(url, init));
+}
+export async function createRecipeOnServer(recipe) {
+    const data = await request(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(recipe),
+    });
+    return parseRecipe(data);
+}
+export async function setFavorite(id, favorite) {
+    const data = await request(`${API_URL}/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ favorite }),
+    });
+    return parseRecipe(data);
+}
+export async function deleteRecipeOnServer(id) {
+    await request(`${API_URL}/${id}`, { method: "DELETE" });
 }
 //# sourceMappingURL=api.js.map

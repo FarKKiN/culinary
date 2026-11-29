@@ -22,4 +22,5 @@ export declare const cancelEditButton: HTMLButtonElement;
 export declare function updateCategoryCounts(recipes: Recipe[]): void;
 export declare function renderRecipes(recipes: Recipe[]): void;
 export declare function renderMessage(text: string): void;
+export declare const retryButton: HTMLButtonElement;
 //# sourceMappingURL=ui.d.ts.map

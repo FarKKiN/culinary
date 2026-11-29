@@ -1,24 +1,41 @@
-function isRecipe(value) {
+import { CATEGORIES } from "./types.js";
+export function isCategory(value) {
+    return CATEGORIES.some((category) => category === value);
+}
+function isNumberInRange(value, min, max) {
+    return (typeof value === "number" &&
+        Number.isFinite(value) &&
+        value >= min &&
+        value <= max);
+}
+export function isRecipe(value) {
     if (typeof value !== "object" || value === null)
         return false;
     const item = value;
-    return (typeof item.id === "string" &&
+    return ((typeof item.id === "string" || typeof item.id === "number") &&
         typeof item.title === "string" &&
-        typeof item.category === "string" &&
-        typeof item.servings === "number" &&
-        typeof item.cookingTime === "number" &&
+        isCategory(item.category) &&
+        isNumberInRange(item.servings, 1, 30) &&
+        isNumberInRange(item.cookingTime, 1, 600) &&
         Array.isArray(item.ingredients) &&
         item.ingredients.every((x) => typeof x === "string") &&
         typeof item.instructions === "string" &&
         typeof item.favorite === "boolean");
 }
-export function parseRecipes(data) {
-    if (!Array.isArray(data) || !data.every(isRecipe)) {
+export function parseRecipe(data) {
+    if (!isRecipe(data)) {
         throw new Error("Сервер вернул данные неожиданного формата");
     }
-    return data.map((recipe) => ({
-        ...recipe,
-        reviews: Array.isArray(recipe.reviews) ? recipe.reviews : [],
-    }));
+    return {
+        ...data,
+        id: String(data.id),
+        reviews: Array.isArray(data.reviews) ? data.reviews : [],
+    };
+}
+export function parseRecipes(data) {
+    if (!Array.isArray(data)) {
+        throw new Error("Сервер вернул данные неожиданного формата");
+    }
+    return data.map(parseRecipe);
 }
 //# sourceMappingURL=parse.js.map
