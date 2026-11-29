@@ -156,4 +156,11 @@ export function renderRecipes(recipes) {
         recipeList.append(card);
     }
 }
+export function renderMessage(text) {
+    recipeList.innerHTML = "";
+    const p = document.createElement("p");
+    p.textContent = text;
+    recipeList.append(p);
+}
+export const retryButton = requireElement("#retry-button");
 //# sourceMappingURL=ui.js.map

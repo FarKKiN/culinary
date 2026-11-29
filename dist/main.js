@@ -1,38 +1,80 @@
-import { initialRecipes } from "./data.js";
-import { loadRecipes, saveRecipes } from "./storage.js";
-import { addReview, createRecipe, deleteRecipe, filterRecipes, isValidImageUrl, toggleFavorite, toggleReviewLike, updateRecipe, } from "./recipes.js";
-import { searchInput, categoryFilter, favoritesOnly, recipeForm, recipeList, formMessage, renderRecipes, recipeFormTitle, min30Only, cookingTimeSort, clearFiltersButton, recipeTitleInput, recipeCategoryInput, recipeServingsInput, recipeTimeInput, recipeIngredientsInput, recipeInstructionsInput, recipeImageInput, cancelEditButton, recipeSubmitButton, updateCategoryCounts, } from "./ui.js";
-let recipes = loadRecipes() ?? initialRecipes;
+import { createRecipeOnServer, deleteRecipeOnServer, fetchRecipes, setFavorite, } from "./api.js";
+import { debounce } from "./debounce.js";
+import { isCategory } from "./parse.js";
+import { withRetry } from "./retry.js";
+import { assertNever, errorMessage } from "./state.js";
+import { addReview, deleteRecipe, filterRecipes, isValidImageUrl, toggleReviewLike, updateRecipe, } from "./recipes.js";
+import { searchInput, categoryFilter, favoritesOnly, recipeForm, recipeList, formMessage, renderRecipes, renderMessage, recipeFormTitle, min30Only, cookingTimeSort, clearFiltersButton, recipeTitleInput, recipeCategoryInput, recipeServingsInput, recipeTimeInput, recipeIngredientsInput, recipeInstructionsInput, recipeImageInput, cancelEditButton, recipeSubmitButton, updateCategoryCounts, retryButton, } from "./ui.js";
+let state = { status: "loading" };
 let editingRecipeId = null;
+let controller;
+function setState(next) {
+    state = next;
+    render();
+}
 function getFilter() {
+    const categoryValue = categoryFilter.value;
+    const category = isCategory(categoryValue)
+        ? categoryValue
+        : "Все";
     return {
-        query: searchInput.value,
-        category: categoryFilter.value,
+        query: "",
+        category,
         favoritesOnly: favoritesOnly.checked,
         under30Only: min30Only.checked,
         sortByCookingTime: cookingTimeSort.value,
     };
 }
 function render() {
-    updateCategoryCounts(recipes);
-    renderRecipes(filterRecipes(recipes, getFilter()));
+    retryButton.hidden = state.status !== "error";
+    switch (state.status) {
+        case "loading":
+            renderMessage("Загружаем рецепты...");
+            break;
+        case "error":
+            renderMessage(`Не удалось загрузить: ${state.message}`);
+            break;
+        case "success":
+            updateCategoryCounts(state.recipes);
+            renderRecipes(filterRecipes(state.recipes, getFilter()));
+            break;
+        default:
+            assertNever(state);
+    }
 }
-function persistAndRender() {
-    saveRecipes(recipes);
-    render();
+function updateRecipes(change) {
+    if (state.status !== "success")
+        return;
+    setState({ status: "success", recipes: change(state.recipes) });
 }
-searchInput.addEventListener("input", render);
+async function search() {
+    controller?.abort();
+    controller = new AbortController();
+    const { signal } = controller;
+    try {
+        const recipes = await fetchRecipes(searchInput.value, signal);
+        setState({ status: "success", recipes });
+    }
+    catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") {
+            return;
+        }
+        setState({ status: "error", message: errorMessage(error) });
+    }
+}
+searchInput.addEventListener("input", debounce(() => void search(), 300));
 categoryFilter.addEventListener("change", render);
 favoritesOnly.addEventListener("change", render);
 min30Only.addEventListener("change", render);
 cookingTimeSort.addEventListener("change", render);
+retryButton.addEventListener("click", () => void init());
 clearFiltersButton.addEventListener("click", () => {
     searchInput.value = "";
     categoryFilter.value = "Все";
     favoritesOnly.checked = false;
     min30Only.checked = false;
     cookingTimeSort.value = "none";
-    render();
+    void search();
 });
 function resetForm() {
     recipeForm.reset();
@@ -42,7 +84,9 @@ function resetForm() {
     cancelEditButton.hidden = true;
 }
 function editRecipe(id) {
-    const recipe = recipes.find((item) => item.id === id);
+    if (state.status !== "success")
+        return;
+    const recipe = state.recipes.find((item) => item.id === id);
     if (!recipe)
         return;
     editingRecipeId = id;
@@ -63,45 +107,50 @@ cancelEditButton.addEventListener("click", () => {
     resetForm();
     formMessage.textContent = "Редактирование отменено.";
 });
-recipeList.addEventListener("click", (event) => {
+recipeList.addEventListener("click", async (event) => {
     const target = event.target;
     if (!(target instanceof HTMLElement))
         return;
     const button = target.closest("button[data-action]");
-    if (!button)
+    const id = button?.dataset.id;
+    const action = button?.dataset.action;
+    if (!id || !action || state.status !== "success")
         return;
-    const id = button.dataset.id;
-    const action = button.dataset.action;
-    if (!id)
-        return;
-    if (action === "favorite") {
-        recipes = toggleFavorite(recipes, id);
-    }
-    else if (action === "like-review") {
-        const reviewId = button.dataset.reviewId;
-        if (!reviewId)
-            return;
-        recipes = toggleReviewLike(recipes, id, reviewId);
-    }
-    else if (action === "delete") {
-        if (!window.confirm("Удалить этот рецепт?"))
-            return;
-        recipes = deleteRecipe(recipes, id);
-        if (editingRecipeId === id) {
-            resetForm();
-            formMessage.textContent = "Рецепт удален.";
+    try {
+        if (action === "favorite") {
+            const current = state.recipes.find((recipe) => recipe.id === id);
+            if (!current)
+                return;
+            const updated = await setFavorite(id, !current.favorite);
+            updateRecipes((list) => list.map((recipe) => (recipe.id === updated.id ? updated : recipe)));
+        }
+        else if (action === "delete") {
+            if (!window.confirm("Удалить этот рецепт?"))
+                return;
+            await deleteRecipeOnServer(id);
+            updateRecipes((list) => deleteRecipe(list, id));
+            if (editingRecipeId === id) {
+                resetForm();
+                formMessage.textContent = "Рецепт удален.";
+            }
+        }
+        else if (action === "like-review") {
+            const reviewId = button?.dataset.reviewId;
+            if (!reviewId)
+                return;
+            updateRecipes((list) => toggleReviewLike(list, id, reviewId));
+        }
+        else if (action === "edit") {
+            editRecipe(id);
         }
     }
-    else if (action === "edit") {
-        editRecipe(id);
-        return;
+    catch (error) {
+        formMessage.textContent = `Не удалось выполнить действие: ${errorMessage(error)}`;
     }
-    else {
-        return;
-    }
-    persistAndRender();
 });
 recipeList.addEventListener("submit", (event) => {
+    if (state.status !== "success")
+        return;
     const target = event.target;
     if (!(target instanceof HTMLFormElement) || !target.dataset.recipeId)
         return;
@@ -119,12 +168,15 @@ recipeList.addEventListener("submit", (event) => {
         message.textContent = "Укажите имя и текст отзыва.";
         return;
     }
-    recipes = addReview(recipes, target.dataset.recipeId, author.trim(), text.trim());
-    persistAndRender();
+    const recipeId = target.dataset.recipeId;
+    updateRecipes((list) => addReview(list, recipeId, author.trim(), text.trim()));
 });
-recipeForm.addEventListener("submit", (event) => {
+recipeForm.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (state.status !== "success")
+        return;
     const title = recipeTitleInput.value.trim();
+    const category = recipeCategoryInput.value;
     const servings = Number(recipeServingsInput.value);
     const cookingTime = Number(recipeTimeInput.value);
     const ingredients = recipeIngredientsInput.value
@@ -137,22 +189,26 @@ recipeForm.addEventListener("submit", (event) => {
         formMessage.textContent = "Заполните все поля формы.";
         return;
     }
+    if (!isCategory(category)) {
+        formMessage.textContent = "Выберите категорию из списка.";
+        return;
+    }
+    if (!Number.isFinite(servings) || servings < 1 || servings > 30) {
+        formMessage.textContent = "Количество порций должно быть от 1 до 30.";
+        return;
+    }
+    if (!Number.isFinite(cookingTime) || cookingTime < 1 || cookingTime > 600) {
+        formMessage.textContent = "Время должно быть от 1 до 600 минут.";
+        return;
+    }
     if (imageUrl && !isValidImageUrl(imageUrl)) {
         formMessage.textContent =
             "Укажите корректную ссылку на изображение (HTTP или HTTPS).";
         return;
     }
-    if (!Number.isInteger(servings) || servings < 1 || servings > 30) {
-        formMessage.textContent = "Количество порций должно быть от 1 до 30.";
-        return;
-    }
-    if (!Number.isInteger(cookingTime) || cookingTime < 1 || cookingTime > 600) {
-        formMessage.textContent = "Время должно быть от 1 до 600 минут.";
-        return;
-    }
     const draft = {
         title,
-        category: recipeCategoryInput.value,
+        category,
         servings,
         cookingTime,
         ingredients,
@@ -160,15 +216,36 @@ recipeForm.addEventListener("submit", (event) => {
         imageUrl,
     };
     if (editingRecipeId) {
-        recipes = updateRecipe(recipes, editingRecipeId, draft);
+        const currentId = editingRecipeId;
+        updateRecipes((list) => updateRecipe(list, currentId, draft));
         formMessage.textContent = "Изменения сохранены.";
+        resetForm();
+        return;
     }
-    else {
-        recipes = [createRecipe(draft), ...recipes];
+    const newRecipe = {
+        ...draft,
+        favorite: false,
+        reviews: [],
+    };
+    try {
+        const created = await createRecipeOnServer(newRecipe);
+        updateRecipes((list) => [created, ...list]);
+        resetForm();
         formMessage.textContent = "Рецепт добавлен.";
     }
-    resetForm();
-    persistAndRender();
+    catch (error) {
+        formMessage.textContent = `Не удалось сохранить рецепт: ${errorMessage(error)}`;
+    }
 });
-render();
+async function init() {
+    setState({ status: "loading" });
+    try {
+        const recipes = await withRetry(() => fetchRecipes(), 3, 1000);
+        setState({ status: "success", recipes });
+    }
+    catch (error) {
+        setState({ status: "error", message: errorMessage(error) });
+    }
+}
+void init();
 //# sourceMappingURL=main.js.map

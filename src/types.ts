@@ -1,4 +1,6 @@
-export type Category = "Завтрак" | "Обед" | "Ужин" | "Десерт";
+export const CATEGORIES = ["Завтрак", "Обед", "Ужин", "Десерт"] as const;
+export type Category = (typeof CATEGORIES)[number];
+
 export interface Review {
   readonly id: string;
   author: string;
@@ -26,3 +28,5 @@ export type RecipeFilter = {
   under30Only: boolean;
   sortByCookingTime: "none" | "ascending" | "descending";
 };
+
+export type NewRecipe = Omit<Recipe, "id">;
