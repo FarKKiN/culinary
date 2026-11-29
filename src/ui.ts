@@ -19,7 +19,34 @@ export const categoryFilter =
 export const favoritesOnly =
   requireElement<HTMLInputElement>("#favorites-only");
 
+export const sortKeySelect =
+  requireElement<HTMLSelectElement>("#sort-key");
+
+export const sortDirectionSelect =
+  requireElement<HTMLSelectElement>("#sort-direction");
+
 export const recipeForm = requireElement<HTMLFormElement>("#recipe-form");
+
+export const editRecipeForm =
+  requireElement<HTMLFormElement>("#edit-recipe-form");
+export const editRecipeId =
+  requireElement<HTMLInputElement>("#edit-recipe-id");
+export const editRecipeTitle =
+  requireElement<HTMLInputElement>("#edit-recipe-title");
+export const editRecipeCategory =
+  requireElement<HTMLSelectElement>("#edit-recipe-category");
+export const editRecipeServings =
+  requireElement<HTMLInputElement>("#edit-recipe-servings");
+export const editRecipeTime =
+  requireElement<HTMLInputElement>("#edit-recipe-time");
+export const editRecipeIngredients =
+  requireElement<HTMLTextAreaElement>("#edit-recipe-ingredients");
+export const editRecipeInstructions =
+  requireElement<HTMLTextAreaElement>("#edit-recipe-instructions");
+export const editMessage =
+  requireElement<HTMLParagraphElement>("#edit-message");
+export const cancelEditFormButton =
+  requireElement<HTMLButtonElement>("#cancel-edit");
 
 export const recipeSubmitButton =
   requireElement<HTMLButtonElement>("#recipe-submit");

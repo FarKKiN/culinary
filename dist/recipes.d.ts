@@ -1,4 +1,10 @@
-import type { Recipe, RecipeDraft, RecipeFilter } from "./types.js";
+import type { Recipe, RecipeDraft, RecipeFilter, RecipeSortKey } from "./types.js";
+export declare const CATEGORY_LABELS: {
+    Завтрак: string;
+    Обед: string;
+    Ужин: string;
+    Десерт: string;
+};
 export declare function filterRecipes(recipes: Recipe[], filter: RecipeFilter): Recipe[];
 export declare function isValidImageUrl(value: string): boolean;
 export declare function createRecipe(draft: RecipeDraft): Recipe;
@@ -7,4 +13,5 @@ export declare function toggleReviewLike(recipes: Recipe[], recipeId: string, re
 export declare function toggleFavorite(recipes: Recipe[], id: string): Recipe[];
 export declare function deleteRecipe(recipes: Recipe[], id: string): Recipe[];
 export declare function updateRecipe(recipes: Recipe[], id: string, updates: Partial<RecipeDraft>): Recipe[];
+export declare function sortRecipes(recipes: Recipe[], key: RecipeSortKey, direction: "asc" | "desc"): Recipe[];
 //# sourceMappingURL=recipes.d.ts.map
