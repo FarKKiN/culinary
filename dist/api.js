@@ -1,20 +1,26 @@
 import { parseRecipe, parseRecipes } from "./parse.js";
-const API_URL = "http://localhost:3001/recipes";
+const API_URL = "http://localhost:3001/api/recipes";
 async function request(url, init) {
     const response = await fetch(url, init);
     if (!response.ok) {
         throw new Error(`Сервер вернул ошибку: ${response.status}`);
     }
+    if (response.status === 204) {
+        return undefined;
+    }
     const data = await response.json();
     return data;
 }
 export async function fetchRecipes(query = "", signal) {
-    const text = query.trim();
-    const url = text
-        ? `${API_URL}?title_like=${encodeURIComponent(text)}`
-        : API_URL;
+    const params = new URLSearchParams();
+    if (query.trim()) {
+        params.set("search", query.trim());
+    }
+    const queryString = params.toString();
+    const suffix = queryString ? `?${queryString}` : "";
     const init = signal ? { signal } : undefined;
-    return parseRecipes(await request(url, init));
+    const data = await request(`${API_URL}${suffix}`, init);
+    return parseRecipes(data);
 }
 export async function createRecipeOnServer(recipe) {
     const data = await request(API_URL, {
