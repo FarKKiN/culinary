@@ -14,4 +14,5 @@ export declare function toggleFavorite(recipes: Recipe[], id: string): Recipe[];
 export declare function deleteRecipe(recipes: Recipe[], id: string): Recipe[];
 export declare function updateRecipe(recipes: Recipe[], id: string, updates: Partial<RecipeDraft>): Recipe[];
 export declare function sortRecipes(recipes: Recipe[], key: RecipeSortKey, direction: "asc" | "desc"): Recipe[];
+export declare function paginate<T>(items: T[], page: number, pageSize: number): T[];
 //# sourceMappingURL=recipes.d.ts.map

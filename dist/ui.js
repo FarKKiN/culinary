@@ -6,6 +6,10 @@ function requireElement(selector) {
     }
     return element;
 }
+export const pagination = requireElement("#pagination");
+export const prevPageButton = requireElement("#prev-page");
+export const nextPageButton = requireElement("#next-page");
+export const pageInfo = requireElement("#page-info");
 export const searchInput = requireElement("#search");
 export const categoryFilter = requireElement("#category-filter");
 export const favoritesOnly = requireElement("#favorites-only");
@@ -164,7 +168,12 @@ export function renderRecipes(recipes) {
         editButton.dataset.action = "edit";
         editButton.dataset.id = recipe.id;
         editButton.textContent = "Редактировать";
-        card.append(title, meta, ingredients, instructions, reviewsHeading, reviews, reviewForm, favoriteButton, editButton, deleteButton);
+        const detailsButton = document.createElement("button");
+        detailsButton.type = "button";
+        detailsButton.dataset.action = "details";
+        detailsButton.dataset.id = recipe.id;
+        detailsButton.textContent = "Подробнее";
+        card.append(title, meta, ingredients, instructions, reviewsHeading, reviews, reviewForm, detailsButton, favoriteButton, editButton, deleteButton);
         recipeList.append(card);
     }
 }
@@ -175,4 +184,22 @@ export function renderMessage(text) {
     recipeList.append(p);
 }
 export const retryButton = requireElement("#retry-button");
+export const recentRecipesContainer = requireElement("#recent-recipes");
+export function renderRecentRecipes(recipes) {
+    recentRecipesContainer.replaceChildren();
+    if (recipes.length === 0) {
+        const message = document.createElement("p");
+        message.textContent = "Вы пока не открывали рецепты.";
+        recentRecipesContainer.append(message);
+        return;
+    }
+    for (const recipe of recipes) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.action = "details";
+        button.dataset.id = recipe.id;
+        button.textContent = recipe.title;
+        recentRecipesContainer.append(button);
+    }
+}
 //# sourceMappingURL=ui.js.map

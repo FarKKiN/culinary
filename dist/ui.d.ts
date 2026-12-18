@@ -1,4 +1,8 @@
 import type { Recipe } from "./types.js";
+export declare const pagination: HTMLDivElement;
+export declare const prevPageButton: HTMLButtonElement;
+export declare const nextPageButton: HTMLButtonElement;
+export declare const pageInfo: HTMLSpanElement;
 export declare const searchInput: HTMLInputElement;
 export declare const categoryFilter: HTMLSelectElement;
 export declare const favoritesOnly: HTMLInputElement;
@@ -35,4 +39,6 @@ export declare function updateCategoryCounts(recipes: Recipe[]): void;
 export declare function renderRecipes(recipes: Recipe[]): void;
 export declare function renderMessage(text: string): void;
 export declare const retryButton: HTMLButtonElement;
+export declare const recentRecipesContainer: HTMLDivElement;
+export declare function renderRecentRecipes(recipes: Recipe[]): void;
 //# sourceMappingURL=ui.d.ts.map

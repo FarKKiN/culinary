@@ -11,6 +11,14 @@ function requireElement<T extends HTMLElement>(selector: string): T {
   return element;
 }
 
+export const pagination = requireElement<HTMLDivElement>("#pagination");
+export const prevPageButton =
+  requireElement<HTMLButtonElement>("#prev-page");
+export const nextPageButton =
+  requireElement<HTMLButtonElement>("#next-page");
+export const pageInfo =
+  requireElement<HTMLSpanElement>("#page-info");
+
 export const searchInput = requireElement<HTMLInputElement>("#search");
 
 export const categoryFilter =
@@ -255,6 +263,13 @@ export function renderRecipes(recipes: Recipe[]): void {
     editButton.dataset.id = recipe.id;
     editButton.textContent = "Редактировать";
 
+    const detailsButton = document.createElement("button");
+    detailsButton.type = "button";
+    detailsButton.dataset.action = "details";
+    detailsButton.dataset.id = recipe.id;
+    detailsButton.textContent = "Подробнее";
+
+
     card.append(
       title,
       meta,
@@ -263,6 +278,7 @@ export function renderRecipes(recipes: Recipe[]): void {
       reviewsHeading,
       reviews,
       reviewForm,
+      detailsButton,
       favoriteButton,
       editButton,
       deleteButton,
@@ -280,3 +296,26 @@ export function renderMessage(text: string): void {
 }
 
 export const retryButton = requireElement<HTMLButtonElement>("#retry-button");
+
+export const recentRecipesContainer =
+  requireElement<HTMLDivElement>("#recent-recipes");
+
+export function renderRecentRecipes(recipes: Recipe[]): void {
+  recentRecipesContainer.replaceChildren();
+
+  if (recipes.length === 0) {
+    const message = document.createElement("p");
+    message.textContent = "Вы пока не открывали рецепты.";
+    recentRecipesContainer.append(message);
+    return;
+  }
+
+  for (const recipe of recipes) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.action = "details";
+    button.dataset.id = recipe.id;
+    button.textContent = recipe.title;
+    recentRecipesContainer.append(button);
+  }
+}
