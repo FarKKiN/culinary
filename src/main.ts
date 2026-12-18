@@ -1,3 +1,4 @@
+import { initAuth } from "./auth.js";
 import type {
   Category,
   NewRecipe,
@@ -491,4 +492,6 @@ async function init(): Promise<void> {
   }
 }
 
-void init();
+initAuth(() => {
+  void init();
+});
