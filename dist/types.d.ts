@@ -1,4 +1,5 @@
-export type Category = "Завтрак" | "Обед" | "Ужин" | "Десерт";
+export declare const CATEGORIES: readonly ["Завтрак", "Обед", "Ужин", "Десерт"];
+export type Category = (typeof CATEGORIES)[number];
 export interface Review {
     readonly id: string;
     author: string;
@@ -26,4 +27,15 @@ export type RecipeFilter = {
     under30Only: boolean;
     sortByCookingTime: "none" | "ascending" | "descending";
 };
+export type NewRecipe = Omit<Recipe, "id">;
+export type RecipeSortKey = "title" | "servings" | "cookingTime";
+export type RecipeSortValue = Recipe["title"] | Recipe["servings"] | Recipe["cookingTime"];
+export type CategoryLabels = Record<Category, string>;
+export type RecipeUpdate = Partial<Omit<Recipe, "id">>;
+export type RecipeCardData = Pick<Recipe, "id" | "title" | "category">;
+export type RecipeWithoutId = Omit<Recipe, "id">;
+export type ReadonlyRecipe = Readonly<Recipe>;
+export type CategoryCounts = Record<Category, number>;
+export type EditableRecipeFields = Exclude<keyof Recipe, "id">;
+export type MainRecipeFields = Extract<keyof Recipe, "title" | "category">;
 //# sourceMappingURL=types.d.ts.map
